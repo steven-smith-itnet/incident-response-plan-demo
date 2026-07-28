@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incident Response Plan & Tabletop Simulation — Demonstration</title>
+  <meta name="description" content="Illustrative incident response plan and BEC tabletop simulation for a mid-size SaaS company: severity matrix, RACI, 5-phase runbooks, a 17-inject tabletop timeline, MTTD/MTTR metrics, and evidence-as-code in Bash, PowerShell, Python, and SQL. A reusable work-sample template aligned to NIST SP 800-61r2, ISO/IEC 27035, and SOC 2 CC7.x." />
+  <style>
+    :root{--bg:#0a0f1c;--bg-2:#0e1626;--panel:rgba(255,255,255,0.04);--panel-border:rgba(120,160,220,0.16);--text:#eaf0fb;--text-soft:#a9b7cf;--text-mute:#6f7f9c;--accent:#58a6ff;--accent-2:#7cc4ff;--accent-deep:#1d4ed8;--green:#4ade80;--amber:#fbbf24;--orange:#fb923c;--red:#f87171;--indigo:#818cf8;--radius:14px;--max:1080px;--mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-2)}
+    code,pre{font-family:var(--mono)}
+    .topbar{position:sticky;top:0;z-index:30;background:rgba(10,15,28,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--panel-border)}
+    .topbar-inner{max-width:var(--max);margin:0 auto;height:60px;padding:0 24px;display:flex;align-items:center;gap:14px}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:600}
+    .brand-badge{width:34px;height:34px;border-radius:8px;background:#fff;color:#16202f;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:-1px}
+    .brand small{display:block;font-size:.66rem;color:var(--text-mute);font-weight:500;letter-spacing:.05em}
+    .btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;font-size:.85rem;font-weight:600;border:1px solid var(--panel-border);color:var(--text-soft)}
+    .btn:hover{color:#fff;background:rgba(255,255,255,.06)}
+    .wrap{max-width:var(--max);margin:0 auto;padding:clamp(32px,6vw,64px) 24px 80px}
+    .page-head{margin-bottom:40px}
+    .eyebrow{text-transform:uppercase;letter-spacing:.2em;font-size:.72rem;font-weight:600;color:var(--accent)}
+    .page-head h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;letter-spacing:-.02em;margin:12px 0 10px}
+    .page-head p.sub{color:var(--text-soft);font-size:1.05rem}
+    .divider{width:52px;height:3px;background:var(--accent);border-radius:2px;margin-top:18px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:44px}
+    .stat{padding:22px 16px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border);text-align:center}
+    .stat .num{display:block;font-size:1.9rem;font-weight:700;line-height:1;margin-bottom:8px}
+    .stat .num.accent{background:linear-gradient(120deg,var(--accent-2),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .stat .num.sm{font-size:1.35rem}
+    .stat .lbl{font-size:.78rem;color:var(--text-soft)}
+    .block{margin-bottom:52px}
+    .block-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .block-head svg{color:var(--accent);flex-shrink:0}.block-head h2{font-size:1.3rem;font-weight:700}
+    .intro{color:var(--text-soft);font-size:.92rem;margin-bottom:20px;max-width:860px}
+    .card{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    /* env */
+    .company{padding:26px}
+    .company-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+    .company-logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#58a6ff,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .company-head h3{font-size:1.15rem;font-weight:650}.company-tag{font-size:.88rem;color:var(--text-mute)}
+    .company-details{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-bottom:18px}
+    .di{display:flex;flex-direction:column;gap:2px}.dk{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}.di span:last-child{font-size:.88rem;color:var(--text-soft)}
+    .svc-strip{display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid var(--panel-border);padding-top:16px}
+    .svc-badge{font-family:var(--mono);font-size:.74rem;padding:3px 9px;border-radius:6px;background:rgba(88,166,255,.08);border:1px solid var(--panel-border);color:var(--accent-2)}
+    /* severity */
+    .sev-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .sev-card{padding:18px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border);border-left:3px solid var(--accent)}
+    .sev-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+    .sev-level{font-weight:700;font-size:.98rem}
+    .sev-sla{font-family:var(--mono);font-size:.72rem;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--panel-border);color:var(--text-soft)}
+    .sev-row{font-size:.8rem;color:var(--text-soft);margin-top:6px}
+    .sev-row b{color:var(--text);font-weight:600}
+    /* raci + generic table */
+    .table-wrap{overflow-x:auto;border:1px solid var(--panel-border);border-radius:var(--radius)}
+    table{width:100%;border-collapse:collapse;min-width:640px}
+    thead th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-mute);padding:11px 12px;border-bottom:1px solid var(--panel-border);background:rgba(255,255,255,.02)}
+    tbody td{padding:11px 12px;font-size:.84rem;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+    .raci table{min-width:560px}
+    .raci td.act{font-weight:600;color:var(--text)}
+    .raci .rc{text-align:center}
+    .raci-badge{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:6px;font-family:var(--mono);font-size:.74rem;font-weight:700}
+    .rb-R{background:rgba(74,222,128,.14);color:#86efac;border:1px solid rgba(74,222,128,.3)}
+    .rb-A{background:rgba(88,166,255,.16);color:var(--accent-2);border:1px solid rgba(88,166,255,.35)}
+    .rb-C{background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.3)}
+    .rb-I{background:rgba(255,255,255,.05);color:var(--text-mute);border:1px solid var(--panel-border)}
+    .raci-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.78rem;color:var(--text-soft)}
+    .raci-legend span b{color:var(--text)}
+    /* phases */
+    .phase-list{display:flex;flex-direction:column;gap:12px}
+    .phase-card{border:1px solid var(--panel-border);border-radius:var(--radius);background:var(--panel);overflow:hidden}
+    .phase-head{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;transition:background .15s}
+    .phase-head:hover{background:rgba(88,166,255,.05)}
+    .phase-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+    .phase-head h4{font-size:1rem;font-weight:650;flex:1}
+    .phase-count{font-size:.74rem;color:var(--text-mute)}
+    .phase-chev{color:var(--text-mute);font-size:.9rem}
+    .phase-body{padding:4px 18px 20px;display:none;gap:18px;flex-direction:column}
+    .phase-body.open{display:flex}
+    .runbook{display:flex;flex-direction:column;gap:10px}
+    .step{display:flex;gap:12px}
+    .step-num{width:26px;height:26px;flex-shrink:0;border-radius:7px;border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.78rem;font-weight:700;color:var(--accent-2)}
+    .step-body{flex:1}
+    .step-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .step-top b{font-size:.88rem}
+    .step-owner{font-size:.72rem;color:var(--text-mute);font-family:var(--mono)}
+    .step p{font-size:.82rem;color:var(--text-soft);margin-top:2px}
+    .sub-h{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:8px}
+    .ev-tags{display:flex;flex-wrap:wrap;gap:6px}
+    .ev-tag{font-size:.74rem;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid var(--panel-border);color:var(--text-soft)}
+    .comp-tags{display:flex;flex-wrap:wrap;gap:6px}
+    .comp-tag{font-size:.72rem;padding:3px 9px;border-radius:6px;background:rgba(88,166,255,.08);border:1px solid var(--panel-border);color:var(--text-soft)}
+    .comp-tag b{color:var(--accent-2);font-family:var(--mono);font-weight:600}
+    /* timeline */
+    .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    .filters .fl{font-size:.8rem;color:var(--text-mute)}
+    .fbtn{padding:6px 12px;border-radius:8px;font-size:.8rem;cursor:pointer;color:var(--text-soft);background:transparent;border:1px solid var(--panel-border)}
+    .fbtn:hover{color:var(--text);background:rgba(255,255,255,.05)}.fbtn.active{color:#fff;background:rgba(88,166,255,.18);border-color:var(--accent)}
+    .scenario{padding:20px;margin-bottom:22px;border-radius:var(--radius);background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.25)}
+    .scenario h4{display:flex;align-items:center;gap:8px;font-size:.98rem;margin-bottom:8px}
+    .scenario p{font-size:.86rem;color:var(--text-soft)}
+    .scenario-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px;font-size:.8rem;color:var(--text-soft)}
+    .scenario-meta b{color:var(--text)}
+    .tl{position:relative;padding-left:8px}
+    .tl-event{display:grid;grid-template-columns:104px 1fr;gap:14px;padding-bottom:16px;position:relative}
+    .tl-time{text-align:right}
+    .tl-clock{display:block;font-family:var(--mono);font-size:.78rem;color:var(--text)}
+    .tl-elapsed{display:block;font-size:.7rem;color:var(--text-mute)}
+    .tl-body{border-left:2px solid var(--panel-border);padding-left:16px;position:relative}
+    .tl-body::before{content:'';position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+    .tl-event.sev-critical .tl-body::before{border-color:var(--red)}
+    .tl-event.sev-warning .tl-body::before{border-color:var(--amber)}
+    .tl-event.sev-action .tl-body::before{border-color:var(--accent)}
+    .tl-event.sev-info .tl-body::before{border-color:var(--text-mute)}
+    .tl-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+    .tl-phase{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;font-weight:600;padding:2px 8px;border-radius:5px;background:rgba(88,166,255,.12);color:var(--accent-2)}
+    .tl-actor{font-size:.72rem;color:var(--text-mute)}
+    .tl-body p{font-size:.84rem;color:var(--text-soft)}
+    /* code tabs */
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .tab{padding:7px 14px;border-radius:8px;font-size:.82rem;font-weight:500;cursor:pointer;color:var(--text-soft);background:transparent;border:1px solid var(--panel-border)}
+    .tab:hover{color:var(--text);background:rgba(255,255,255,.05)}.tab.active{color:#fff;background:rgba(88,166,255,.18);border-color:var(--accent)}
+    .panel{border:1px solid var(--panel-border);border-radius:var(--radius);overflow:hidden;background:var(--bg-2)}
+    .panel+.panel{margin-top:14px}
+    .panel-meta{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--panel-border);background:rgba(255,255,255,.02);flex-wrap:wrap}
+    .panel-tag{font-family:var(--mono);font-size:.72rem;color:var(--accent);background:rgba(88,166,255,.1);padding:2px 8px;border-radius:6px}
+    .panel-desc{font-size:.82rem;color:var(--text-soft)}
+    pre.code{padding:16px;overflow-x:auto;font-size:.8rem;line-height:1.6;color:#cdd9ec}
+    pre.code .cmt{color:var(--text-mute)}
+    /* diagrams */
+    .diagram-grid{display:grid;grid-template-columns:1fr;gap:18px}
+    .diagram{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    .diagram h4{font-size:.9rem;font-weight:650;margin-bottom:14px;color:var(--text-soft)}
+    .diagram svg{width:100%;height:auto;max-width:100%}
+    .dg-box{fill:var(--bg-2);stroke:var(--panel-border)}
+    .dg-txt{fill:var(--text);font-family:var(--sans);font-size:12px;font-weight:600}
+    .dg-sub{fill:var(--text-mute);font-family:var(--sans);font-size:10px}
+    .dg-line{stroke:var(--accent);stroke-width:1.6;fill:none;marker-end:url(#arrow)}
+    .dg-dec{fill:rgba(251,191,36,.08);stroke:var(--amber)}
+    .dg-lbl{fill:var(--text-soft);font-family:var(--mono);font-size:10px}
+    /* outcomes */
+    .out-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .out{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    .out h4{font-size:.95rem;font-weight:650;margin-bottom:8px}.out p{font-size:.84rem;color:var(--text-soft)}
+    .note{font-size:.8rem;color:var(--text-mute);margin-top:12px;text-align:center}
+    .foot{margin-top:40px;padding:20px;border:1px dashed var(--panel-border);border-radius:10px;font-size:.82rem;color:var(--text-mute)}
+    @media (max-width:860px){.stats,.company-details,.sev-grid,.out-cards{grid-template-columns:1fr}.tl-event{grid-template-columns:84px 1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-badge">SS</span><span>Steven Smith<small>Incident Response · Demonstration</small></span></div>
+    <a class="btn" id="repo-link" href="#" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+  </div></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <span class="eyebrow">Work-sample template</span>
+      <h1>Incident Response Plan &amp; Tabletop Simulation</h1>
+      <p class="sub">NIST SP 800-61r2 / ISO&nbsp;27035 / SOC&nbsp;2 CC7.x — a CEO-impersonation phishing (BEC) exercise</p>
+      <div class="divider"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><h2>IR Program &amp; Environment</h2></div>
+      <div class="card company" id="env"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><h2>Incident Severity Classification</h2></div>
+      <p class="intro">Every alert is triaged to one of four severity tiers. The tier sets the response SLA, who is paged, and how far the incident escalates.</p>
+      <div class="sev-grid" id="severity"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><h2>Roles &amp; Responsibilities (RACI)</h2></div>
+      <p class="intro">The Computer Incident Response Team (CIRT) uses a RACI model so that ownership is unambiguous under pressure. <b>R</b>&nbsp;= Responsible, <b>A</b>&nbsp;= Accountable, <b>C</b>&nbsp;= Consulted, <b>I</b>&nbsp;= Informed.</p>
+      <div class="raci"><div class="table-wrap"><table id="raci-table"></table></div>
+        <div class="raci-legend">
+          <span><span class="raci-badge rb-R">R</span> <b>Responsible</b> — does the work</span>
+          <span><span class="raci-badge rb-A">A</span> <b>Accountable</b> — owns the outcome</span>
+          <span><span class="raci-badge rb-C">C</span> <b>Consulted</b> — two-way input</span>
+          <span><span class="raci-badge rb-I">I</span> <b>Informed</b> — kept up to date</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><h2>Response Procedures — 5-Phase Runbooks</h2></div>
+      <p class="intro">The lifecycle follows NIST SP 800-61r2: <strong>Preparation → Detection &amp; Analysis → Containment → Eradication &amp; Recovery → Post-Incident Activity</strong>. Each phase is a numbered, easy-to-follow runbook with the evidence artifacts it produces. Click a phase to expand.</p>
+      <div class="phase-list" id="phases"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><h2>Tabletop Simulation — CEO Impersonation Phishing (BEC)</h2></div>
+      <div class="scenario" id="scenario"></div>
+      <div class="filters" id="tl-filters"></div>
+      <div class="tl" id="timeline"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><h2>Diagrams — Lifecycle &amp; Escalation Flow</h2></div>
+      <div class="diagram-grid">
+        <div class="diagram">
+          <h4>Incident Response Lifecycle (NIST SP 800-61r2)</h4>
+          <svg viewBox="0 0 900 150" role="img" aria-label="Five-phase IR lifecycle with a feedback loop from post-incident activity back to preparation">
+            <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#58a6ff"/></marker></defs>
+            <g>
+              <rect class="dg-box" x="6"   y="40" width="158" height="52" rx="9"/><text class="dg-txt" x="85"  y="64" text-anchor="middle">1 · Preparation</text><text class="dg-sub" x="85"  y="80" text-anchor="middle">plan · tooling · training</text>
+              <rect class="dg-box" x="190" y="40" width="158" height="52" rx="9"/><text class="dg-txt" x="269" y="64" text-anchor="middle">2 · Detection</text><text class="dg-sub" x="269" y="80" text-anchor="middle">&amp; analysis · triage</text>
+              <rect class="dg-box" x="374" y="40" width="158" height="52" rx="9"/><text class="dg-txt" x="453" y="64" text-anchor="middle">3 · Containment</text><text class="dg-sub" x="453" y="80" text-anchor="middle">isolate · preserve</text>
+              <rect class="dg-box" x="558" y="40" width="158" height="52" rx="9"/><text class="dg-txt" x="637" y="60" text-anchor="middle">4 · Eradication</text><text class="dg-sub" x="637" y="76" text-anchor="middle">&amp; recovery</text>
+              <rect class="dg-box" x="742" y="40" width="152" height="52" rx="9"/><text class="dg-txt" x="818" y="60" text-anchor="middle">5 · Post-Incident</text><text class="dg-sub" x="818" y="76" text-anchor="middle">lessons learned</text>
+              <path class="dg-line" d="M164,66 H188"/><path class="dg-line" d="M348,66 H372"/><path class="dg-line" d="M532,66 H556"/><path class="dg-line" d="M716,66 H740"/>
+              <path class="dg-line" d="M818,92 V120 H85 V94"/>
+              <text class="dg-lbl" x="451" y="138" text-anchor="middle">continuous improvement feeds back into preparation</text>
+            </g>
+          </svg>
+        </div>
+        <div class="diagram">
+          <h4>Escalation &amp; Decision Flow</h4>
+          <svg viewBox="0 0 900 300" role="img" aria-label="Escalation decision flow from alert through triage, declaration, severity routing, containment, regulatory check, and recovery">
+            <g>
+              <rect class="dg-box" x="20" y="18" width="150" height="46" rx="9"/><text class="dg-txt" x="95" y="46" text-anchor="middle">SIEM / EDR alert</text>
+              <polygon class="dg-dec" points="300,10 380,41 300,72 220,41"/><text class="dg-txt" x="300" y="38" text-anchor="middle">True</text><text class="dg-txt" x="300" y="52" text-anchor="middle">positive?</text>
+              <rect class="dg-box" x="430" y="18" width="150" height="46" rx="9"/><text class="dg-txt" x="505" y="40" text-anchor="middle">Declare incident</text><text class="dg-sub" x="505" y="55" text-anchor="middle">assign IC · open ticket</text>
+              <rect class="dg-box" x="640" y="18" width="150" height="46" rx="9"/><text class="dg-txt" x="715" y="40" text-anchor="middle">Assign severity</text><text class="dg-sub" x="715" y="55" text-anchor="middle">SEV1–SEV4</text>
+              <rect class="dg-box" x="220" y="110" width="160" height="46" rx="9"/><text class="dg-sub" x="300" y="132" text-anchor="middle">close as</text><text class="dg-txt" x="300" y="147" text-anchor="middle">false positive</text>
+              <rect class="dg-box" x="620" y="110" width="190" height="50" rx="9" style="stroke:var(--red)"/><text class="dg-txt" x="715" y="130" text-anchor="middle">SEV1/2 → page</text><text class="dg-sub" x="715" y="146" text-anchor="middle">IC · CISO · Exec · Legal</text>
+              <rect class="dg-box" x="620" y="176" width="190" height="46" rx="9"/><text class="dg-txt" x="715" y="204" text-anchor="middle">Contain &amp; eradicate</text>
+              <polygon class="dg-dec" points="490,199 590,225 490,251 390,225"/><text class="dg-txt" x="490" y="222" text-anchor="middle">Notifiable</text><text class="dg-txt" x="490" y="236" text-anchor="middle">breach?</text>
+              <rect class="dg-box" x="120" y="200" width="200" height="50" rx="9" style="stroke:var(--amber)"/><text class="dg-txt" x="220" y="220" text-anchor="middle">Legal notifies</text><text class="dg-sub" x="220" y="236" text-anchor="middle">regulator · customers</text>
+              <rect class="dg-box" x="360" y="262" width="180" height="34" rx="9"/><text class="dg-txt" x="450" y="284" text-anchor="middle">Recover &amp; review</text>
+              <path class="dg-line" d="M170,41 H218"/><path class="dg-line" d="M380,41 H428"/><path class="dg-line" d="M580,41 H638"/>
+              <path class="dg-line" d="M300,72 V110"/><text class="dg-lbl" x="315" y="94">no</text>
+              <path class="dg-line" d="M715,64 V108"/><text class="dg-lbl" x="722" y="90">SEV1/2</text>
+              <path class="dg-line" d="M715,160 V174"/>
+              <path class="dg-line" d="M620,199 H592"/>
+              <path class="dg-line" d="M490,251 V262 H452"/><text class="dg-lbl" x="498" y="260">no</text>
+              <path class="dg-line" d="M390,225 H322"/><text class="dg-lbl" x="330" y="216">yes</text>
+              <path class="dg-line" d="M220,250 V276 H358"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 12-2 2 2 2"/><path d="m14 12 2 2-2 2"/></svg><h2>Automation &amp; Evidence-as-Code</h2></div>
+      <p class="intro">During an incident, responders run pre-staged, well-commented scripts instead of improvising. These pull and preserve evidence, contain the threat, and compute metrics — repeatable, timestamped, and reviewable after the fact. The examples target the same BEC scenario across Bash (AWS CLI), PowerShell (Microsoft&nbsp;365 / Defender), Python (metrics &amp; report), and SQL (SIEM analytics).</p>
+      <div class="tabs" id="code-tabs"></div><div class="panel" id="code-panel"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg><h2>Spreadsheet Artifacts</h2></div>
+      <p class="intro">Two tracking artifacts underpin the program: an <strong>incident tracker</strong> (one row per incident, feeding the metrics dashboard) and the <strong>tabletop timeline</strong> (one row per inject, parsed by the Python script above to compute MTTD/MTTR). Column headers and sample rows shown below.</p>
+      <div id="csv"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><h2>Improvement Areas &amp; Remediation</h2></div>
+      <p class="intro">Six findings from the after-action review, each with a tracked remediation, owner, and deadline.</p>
+      <div class="table-wrap"><table><thead><tr><th>Area</th><th>Finding</th><th>Remediation</th><th>Priority</th><th>Owner</th><th>Deadline</th></tr></thead><tbody id="improvements"></tbody></table></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><h2>Key Learning Outcomes</h2></div>
+      <div class="out-cards" id="outcomes"></div>
+    </section>
+
+    <div class="foot" id="foot"></div>
+  </main>
+
+  <script>
+    const REPO_URL="https://github.com/SmittyStuff/incident-response-plan-demo";
+    document.getElementById('repo-link').href=REPO_URL;
+    const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    const codeHtml=s=>esc(s).replace(/(#[^\n]*|--[^\n]*)/g,'<span class="cmt">$1</span>');
+
+    /* ── data ── */
+    const stats=[
+      {n:'5',l:'Response Phases'},
+      {n:'4',l:'Severity Tiers'},
+      {n:'17',l:'Tabletop Injects'},
+      {n:'17 min',l:'MTTD (dwell)',a:true,sm:true},
+      {n:'2h 46m',l:'MTTR (resolve)',a:true,sm:true},
+    ];
+
+    const env={
+      name:"NovaCrest Cloud — Security Operations",
+      tag:"Illustrative mid-size B2B SaaS environment used for the tabletop",
+      details:[
+        ["Company","NovaCrest Cloud — B2B workflow-automation SaaS (~450 employees, fictional)"],
+        ["Environment","AWS (us-east-1) · Microsoft 365 / Entra ID · Salesforce CRM"],
+        ["IR Team","6-person CIRT on a 24/7 on-call rotation with SOC coverage"],
+        ["Framework","NIST SP 800-61r2 · ISO/IEC 27035 · SOC 2 CC7.1–CC7.5"],
+        ["Data in Scope","Customer CRM records, workspace content, employee PII, billing metadata"],
+        ["Approach","Documented plan + playbooks, exercised via tabletop, measured with MTTD/MTTR"],
+      ],
+      services:["Splunk SIEM","CrowdStrike EDR","Proofpoint Email Security","Microsoft Entra ID (IdP)","Auth0 SSO","AWS GuardDuty","Salesforce Shield","Slack war room"]
+    };
+
+    const severity=[
+      {level:"SEV1 — Critical",color:"var(--red)",sla:"Respond ≤ 15 min",criteria:"Active breach with confirmed exfiltration, ransomware spreading across systems, full production outage, or compromised payment processing.",escalation:"IC → CISO → CEO → Legal → external counsel → regulator notification"},
+      {level:"SEV2 — High",color:"var(--orange)",sla:"Respond ≤ 30 min",criteria:"Credential compromise with unauthorized access, malware on multiple endpoints, targeted phishing with confirmed clicks, or partial customer-facing outage.",escalation:"IC → CISO → department heads → Customer Success (if customer impact)"},
+      {level:"SEV3 — Medium",color:"var(--amber)",sla:"Respond ≤ 2 hours",criteria:"Single-endpoint malware, anomalous login from an unusual location, reported phishing with no confirmed clicks, or a minor misconfiguration.",escalation:"IC → security team → affected system owner"},
+      {level:"SEV4 — Low",color:"var(--green)",sla:"Respond ≤ 24 hours",criteria:"Failed logins below threshold, routine vulnerability-scan findings, filter-blocked spam/phishing, or a policy violation without data exposure.",escalation:"Security analyst → IC (informational)"},
+    ];
+
+    const raci={
+      roles:["Incident Commander","Technical Lead","Comms Lead","Legal Advisor","Exec Sponsor"],
+      rows:[
+        ["Triage &amp; declare incident (set severity)",["A","R","I","I","I"]],
+        ["Technical investigation &amp; forensics",["A","R","I","C","I"]],
+        ["Containment, eradication &amp; recovery",["A","R","I","I","C"]],
+        ["Stakeholder &amp; customer communications",["A","I","R","C","I"]],
+        ["Regulatory / legal notification assessment",["C","I","C","A","I"]],
+        ["Business-impact decisions (shutdown, vendor suspend)",["R","C","I","C","A"]],
+        ["Post-incident review &amp; remediation tracking",["R","C","C","C","A"]],
+      ]
+    };
+
+    const phases=[
+      {id:"prep",name:"Phase 1 · Preparation",color:"var(--indigo)",
+        steps:[
+          {a:"Maintain plan &amp; playbooks",o:"CIRT Lead",d:"Keep the IRP, BEC / SaaS-compromise playbooks, escalation matrix, and contact tree current; review quarterly and after every incident."},
+          {a:"Instrument detection",o:"Security Engineer",d:"Ensure SIEM, EDR, email security, and IdP logs feed a central SIEM with alerting for impossible travel, mass download, and inbox-rule creation."},
+          {a:"Pre-stage response tooling",o:"DevOps / Security",d:"Provision break-glass credentials, a write-once forensic S3 bucket, and EDR/Defender isolation permissions for on-call responders before they are needed."},
+          {a:"Train &amp; exercise",o:"Security Awareness Lead",d:"Run phishing simulations and at least two tabletop exercises per year; onboard new CIRT members to their roles."},
+        ],
+        evidence:["IRP &amp; playbook documents","Detection rule inventory","On-call schedule","Tabletop after-action reports","Phishing-simulation results"],
+        compliance:[["ISO 27035","Clause 5.2 — Plan &amp; Prepare"],["SOC 2","CC7.1 — Detection infrastructure"],["NIST 800-61","§3.1 — Preparation"]]},
+      {id:"detect",name:"Phase 2 · Detection &amp; Analysis",color:"var(--accent)",
+        steps:[
+          {a:"Alert triage",o:"Security Analyst",d:"Monitoring tools (SIEM, EDR, email gateway) raise an alert; the on-call analyst validates it within the SLA for the suspected severity."},
+          {a:"Initial classification",o:"Security Analyst",d:"Determine incident type (malware, unauthorized access, data breach, DoS, insider) and assign a preliminary SEV1–SEV4 based on affected assets and data sensitivity."},
+          {a:"Evidence collection",o:"Technical Lead",d:"Capture initial evidence — logs, packet captures, endpoint images, email headers, screenshots — with UTC timestamps. Never modify original evidence."},
+          {a:"Incident declaration",o:"CIRT Lead",d:"On a confirmed true positive, formally declare the incident, open a ticket, assign an Incident Commander, and activate the CIRT per the escalation path."},
+          {a:"Stakeholder notification",o:"Comms Lead",d:"Notify required stakeholders per the escalation matrix — phone/Slack for SEV1/2, email within SLA for SEV3/4."},
+        ],
+        evidence:["SIEM alert export","Auth0 / Entra sign-in logs","Email headers","Incident ticket","Triage decision notes"],
+        compliance:[["ISO 27035","Clause 5.3 — Detection &amp; Reporting"],["SOC 2","CC7.2 — Monitor for anomalies"],["SOC 2","CC7.3 — Evaluate events"],["NIST 800-61","§3.2 — Detection &amp; Analysis"]]},
+      {id:"contain",name:"Phase 3 · Containment",color:"var(--orange)",
+        steps:[
+          {a:"Short-term containment",o:"Technical Lead",d:"Immediately limit spread — disable compromised accounts, revoke SSO sessions, block malicious IPs/domains, or quarantine endpoints via EDR isolation."},
+          {a:"Preserve evidence",o:"Technical Lead",d:"Before altering affected systems, capture forensic images, memory dumps, and full log exports. Maintain chain-of-custody and store in access-controlled write-once storage."},
+          {a:"Long-term containment",o:"DevOps / Security",d:"Apply sustainable measures — temporary detection rules, emergency patches, credential rotation, and enhanced logging on affected and adjacent systems."},
+          {a:"Communication update",o:"Comms Lead",d:"Issue SITREP #1: what is known, what is being done, expected time to next update, and current business impact."},
+        ],
+        evidence:["Containment action log","Forensic snapshot IDs","Chain-of-custody form","SITREP #1"],
+        compliance:[["ISO 27035","Clause 5.4 — Assessment &amp; Decision"],["SOC 2","CC7.4 — Respond to incidents"],["NIST 800-61","§3.3 — Containment"]]},
+      {id:"eradicate",name:"Phase 4 · Eradication &amp; Recovery",color:"var(--red)",
+        steps:[
+          {a:"Root-cause analysis",o:"Technical Lead",d:"Determine how access was gained and what was exploited — technical flaw, process gap, or human error. Document the full attack chain."},
+          {a:"Remove threat artifacts",o:"Security Engineer",d:"Eliminate malware, backdoors, unauthorized accounts, persistence, and modified configs; rotate compromised credentials; verify removal by scanning."},
+          {a:"Patch &amp; harden",o:"DevOps / Security",d:"Patch the exploited vulnerability and tighten firewall/WAF rules and detection signatures based on root-cause findings."},
+          {a:"Restore from known-good",o:"DevOps Lead",d:"Rebuild or restore affected systems from trusted backups/images, verify data integrity, and bring services back in a staged, least-critical-first order."},
+          {a:"Enhanced monitoring &amp; validation",o:"Security Analyst",d:"Apply 30-day heightened monitoring, confirm no remaining IOCs, and validate with business owners that restored services meet SLA."},
+          {a:"Incident closure",o:"Incident Commander",d:"Once stable and monitoring is clean, formally close the incident and hand open items to the post-incident review."},
+        ],
+        evidence:["Root-cause writeup","IOC-removal scan results","Patch / hardening tickets","Restoration test results","Closure record"],
+        compliance:[["ISO 27035","Clause 5.5 — Responses &amp; Recovery"],["SOC 2","CC7.4 / CC7.5 — Respond &amp; recover"],["NIST 800-61","§3.4 — Eradication &amp; Recovery"]]},
+      {id:"post",name:"Phase 5 · Post-Incident Activity",color:"var(--green)",
+        steps:[
+          {a:"Post-incident review",o:"Incident Commander",d:"Hold a blameless review within 5 business days with all CIRT members; walk the timeline, decisions, communications, and what worked vs. what didn't."},
+          {a:"Document findings",o:"Scribe / Documenter",d:"Produce a formal report: executive summary, timeline, root cause, impact, actions taken, notifications made, and improvement areas."},
+          {a:"Remediation tracking",o:"CIRT Lead",d:"Create tracked action items for every improvement — process, tooling, training, policy, architecture — each with an owner and deadline."},
+          {a:"Update IR plan",o:"Director of Security",d:"Fold lessons learned back into the IRP: playbooks, escalation matrix, communication templates, and detection rules."},
+        ],
+        evidence:["After-action report","Remediation tracker","Updated playbooks","Metrics dashboard (MTTD/MTTR)"],
+        compliance:[["ISO 27035","Clause 5.6 — Lessons Learnt"],["SOC 2","CC7.5 — Process improvements"],["NIST 800-61","§3.5 — Post-Incident Activity"]]},
+    ];
+
+    const scenario={
+      text:"A spear-phishing campaign targets the Finance team of NovaCrest Cloud. A newly registered lookalike domain impersonates the CEO and requests an urgent wire transfer, with a credential-harvesting link. One employee submits credentials, giving the attacker SSO access to Salesforce CRM, where they view customer records before an impossible-travel alert fires.",
+      meta:[["Attack Vector","Spear phishing (BEC)"],["Target","Finance team"],["Systems","Entra ID / Auth0 SSO, Salesforce"],["Data at Risk","Customer CRM records"]]
+    };
+
+    const timeline=[
+      {t:"09:14 UTC",e:"T+0 min",phase:"Detection",actor:"Attacker",sev:"info",x:"Phishing email impersonating the CEO delivered to 3 Finance staff. It requests an urgent wire transfer and links to a credential-harvesting page (login-novacrest[.]com)."},
+      {t:"09:22 UTC",e:"T+8 min",phase:"Detection",actor:"Victim",sev:"warning",x:"Finance Manager Sarah Chen clicks the link and enters her credentials on the fake login page. The IdP logs the submission but no anomalous login yet."},
+      {t:"09:31 UTC",e:"T+17 min",phase:"Detection",actor:"SIEM",sev:"critical",x:"Attacker signs into Salesforce via SSO from an IP geolocated to Eastern Europe. Impossible-travel alert fires (Denver → Bucharest in 9 minutes)."},
+      {t:"09:34 UTC",e:"T+20 min",phase:"Detection",actor:"Security Analyst",sev:"critical",x:"On-call analyst Marcus Lee validates the alert against IdP logs, confirms impossible travel, and sets a preliminary SEV2 — credential compromise with unauthorized access."},
+      {t:"09:38 UTC",e:"T+24 min",phase:"Detection",actor:"CIRT Lead",sev:"info",x:"Incident formally declared. Incident Commander activated; CIRT assembled in Slack #inc-2026-0412; ticket INC-2026-0412 opened."},
+      {t:"09:42 UTC",e:"T+28 min",phase:"Containment",actor:"Technical Lead",sev:"action",x:"Short-term containment: Sarah Chen's account disabled; all SSO sessions revoked across connected apps; login-novacrest[.]com blocked at DNS and firewall."},
+      {t:"09:48 UTC",e:"T+34 min",phase:"Containment",actor:"Security Engineer",sev:"action",x:"Forensic log export started — IdP login history, Salesforce audit trail, email-gateway logs, DNS queries for the past 72h — into a write-once S3 bucket."},
+      {t:"09:55 UTC",e:"T+41 min",phase:"Containment",actor:"Technical Lead",sev:"warning",x:"Scope assessment: Salesforce audit trail shows the attacker viewed 47 customer records (names, contacts, contract values) but exported/downloaded nothing. No payment data or sensitive PII touched."},
+      {t:"10:05 UTC",e:"T+51 min",phase:"Containment",actor:"Comms Lead",sev:"info",x:"SITREP #1 to stakeholders: confirmed credential compromise via phishing, one account affected, read-only Salesforce access, containment active, no lateral movement or exfiltration observed."},
+      {t:"10:15 UTC",e:"T+61 min",phase:"Containment",actor:"DevOps / Security",sev:"action",x:"Long-term containment: forced password reset for all Finance staff; MFA enforcement verified for Salesforce; enhanced monitoring with reduced thresholds deployed on the IdP and Salesforce."},
+      {t:"10:30 UTC",e:"T+76 min",phase:"Eradication",actor:"Technical Lead",sev:"critical",x:"Root cause confirmed: the sending domain was < 24h old and not yet in threat-intel feeds, so it bypassed the email gateway. The victim's SMS-based MFA was never prompted by the fake page."},
+      {t:"10:45 UTC",e:"T+91 min",phase:"Eradication",actor:"Security Engineer",sev:"action",x:"Eradication: Salesforce session tokens revoked; API keys tied to the account rotated; email-filter rule added for the sender domain and similar newly-registered patterns; URL submitted to Safe Browsing and VirusTotal."},
+      {t:"11:00 UTC",e:"T+106 min",phase:"Eradication",actor:"Security Analyst",sev:"info",x:"Validation scans complete: no other compromised accounts; no malware or persistence on the endpoint (CrowdStrike scan clean); no unauthorized OAuth grants in Salesforce."},
+      {t:"11:15 UTC",e:"T+121 min",phase:"Recovery",actor:"IT Manager",sev:"action",x:"Recovery: account re-enabled with a new password and FIDO2 hardware-key MFA replacing SMS OTP; Salesforce access restored under 30-day enhanced monitoring."},
+      {t:"11:30 UTC",e:"T+136 min",phase:"Recovery",actor:"Legal Advisor",sev:"info",x:"Legal review: accessed data (business contact info, contract values) does not meet mandatory breach-notification thresholds under applicable state laws or GDPR. No protected PII accessed. Decision and rationale documented."},
+      {t:"11:45 UTC",e:"T+151 min",phase:"Recovery",actor:"Comms Lead",sev:"info",x:"SITREP #2 (final): contained and eradicated; one account compromised, 47 records viewed read-only, no PII. Root cause: phishing + weak MFA. No regulatory notification required. Post-incident review scheduled."},
+      {t:"12:00 UTC",e:"T+166 min",phase:"Recovery",actor:"Incident Commander",sev:"action",x:"INC-2026-0412 formally closed. Total duration 2h 46m. Transition to the post-incident review phase."},
+    ];
+
+    const improvements=[
+      {area:"Email Security",finding:"Phishing from a newly registered domain bypassed the email gateway.",action:"Enforce DMARC, add a newly-registered-domain rule (< 30 days), and apply external-sender banners.",priority:"High",owner:"Security Engineer",deadline:"30 days"},
+      {area:"MFA Hardening",finding:"SMS-based MFA gave no protection against credential harvesting on a fake page.",action:"Migrate all users to phishing-resistant MFA (FIDO2 / passkeys); disable SMS OTP.",priority:"Critical",owner:"IT Manager",deadline:"14 days"},
+      {area:"Security Awareness",finding:"A Finance user clicked the link and entered credentials despite prior training.",action:"Run targeted phishing simulations for Finance and add a BEC / CEO-fraud module.",priority:"High",owner:"HR / Security",deadline:"30 days"},
+      {area:"Detection Tuning",finding:"A 17-minute dwell time between credential theft and detection could be reduced.",action:"Stream IdP auth logs in real time and alert on logins from unrecognized devices post password entry.",priority:"Medium",owner:"Security Analyst",deadline:"45 days"},
+      {area:"Playbook Coverage",finding:"No dedicated playbook existed for SaaS account compromise.",action:"Author a SaaS-compromise playbook: lockout, session revocation, audit-trail review, OAuth review.",priority:"High",owner:"CIRT Lead",deadline:"21 days"},
+      {area:"Policy Update",finding:"Financial-controls policy did not require out-of-band verification for wire requests.",action:"Require out-of-band verification for any wire transfer or sensitive request received by email.",priority:"Medium",owner:"Compliance Officer",deadline:"30 days"},
+    ];
+
+    const code=[
+      {key:"bash",title:"Bash (AWS CLI)",lang:"bash",desc:"During-incident evidence pull: deactivate the compromised keys, snapshot the host, export GuardDuty + CloudTrail into a timestamped folder.",code:`#!/usr/bin/env bash
+# During-incident evidence collection for INC-2026-0412 (BEC / credential compromise).
+# Deactivates the compromised principal's keys, snapshots the host for forensics,
+# and exports GuardDuty + CloudTrail evidence into a timestamped, write-once folder.
+set -euo pipefail
+
+PRINCIPAL="s.chen"                    # compromised IAM user
+INSTANCE_ID="i-0ab12cd34ef56789a"     # host active during the session
+OUT="ir-evidence/INC-2026-0412/$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$OUT"
+
+# 1. CONTAIN - deactivate every access key on the compromised IAM user
+for KEY in $(aws iam list-access-keys --user-name "$PRINCIPAL" \\
+             --query 'AccessKeyMetadata[].AccessKeyId' --output text); do
+  aws iam update-access-key --user-name "$PRINCIPAL" \\
+    --access-key-id "$KEY" --status Inactive
+done
+
+# 2. PRESERVE - snapshot the root EBS volume for offline forensics (legal hold)
+VOL=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \\
+  --query 'Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId' \\
+  --output text)
+aws ec2 create-snapshot --volume-id "$VOL" \\
+  --description "IR forensic snapshot INC-2026-0412" \\
+  --tag-specifications \\
+  'ResourceType=snapshot,Tags=[{Key=incident,Value=INC-2026-0412},{Key=legal-hold,Value=true}]' \\
+  > "$OUT/ebs_snapshot.json"
+
+# 3. COLLECT - export active (unarchived) GuardDuty findings
+DET=$(aws guardduty list-detectors --query 'DetectorIds[0]' --output text)
+aws guardduty list-findings --detector-id "$DET" \\
+  --finding-criteria '{"Criterion":{"service.archived":{"Eq":["false"]}}}' \\
+  > "$OUT/guardduty_findings.json"
+
+# 4. COLLECT - CloudTrail slice for the compromised principal (last 2 hours)
+aws cloudtrail lookup-events \\
+  --lookup-attributes AttributeKey=Username,AttributeValue="$PRINCIPAL" \\
+  --start-time "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \\
+  --query 'Events[].{Time:EventTime,Event:EventName,Source:EventSource}' \\
+  --output json > "$OUT/cloudtrail_slice.json"
+
+echo "Evidence written to $OUT"`},
+      {key:"powershell",title:"PowerShell (M365 / Defender)",lang:"powershell",desc:"Pull Entra ID sign-in logs and inbox rules for the impersonated exec, isolate the endpoint in Defender, and export to CSV.",code:`# During-incident collection for the impersonated executive.
+# Requires: Connect-MgGraph (AuditLog.Read.All), Connect-ExchangeOnline,
+#           and a Defender for Endpoint API token in $env:MDE_TOKEN.
+$Exec = "ceo@novacrest.example"
+$Out  = "ir-evidence/INC-2026-0412/{0:yyyyMMddTHHmmssZ}" -f (Get-Date).ToUniversalTime()
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+
+# 1. Entra ID sign-in logs for the impersonated exec (last 48 hours)
+$since = (Get-Date).ToUniversalTime().AddHours(-48).ToString("yyyy-MM-ddTHH:mm:ssZ")
+Get-MgAuditLogSignIn -Filter "userPrincipalName eq '$Exec' and createdDateTime ge $since" -All |
+    Select-Object createdDateTime, ipAddress, appDisplayName,
+        @{n='city';e={$_.Location.City}}, @{n='errorCode';e={$_.Status.ErrorCode}} |
+    Export-Csv "$Out/signin_logs.csv" -NoTypeInformation
+
+# 2. Inbox rules on the exec mailbox - BEC often plants auto-forward / delete rules
+Get-InboxRule -Mailbox $Exec |
+    Select-Object Name, Enabled, ForwardTo, RedirectTo, DeleteMessage, MoveToFolder |
+    Export-Csv "$Out/inbox_rules.csv" -NoTypeInformation
+
+# 3. Isolate the affected endpoint via the Defender for Endpoint API
+$MachineId = "fin-lt-042"            # MDE machine id for the exec's laptop
+$headers = @{ Authorization = "Bearer $env:MDE_TOKEN"; "Content-Type" = "application/json" }
+$body = @{ Comment = "INC-2026-0412 containment"; IsolationType = "Full" } | ConvertTo-Json
+$uri  = "https://api.securitycenter.microsoft.com/api/machines/$MachineId/isolate"
+Invoke-RestMethod -Method Post -Uri $uri -Headers $headers -Body $body | Out-Null
+
+Write-Host "Host $MachineId isolated; evidence written to $Out"`},
+      {key:"python",title:"Python (metrics & report)",lang:"python",desc:"Parse the tabletop timeline, compute MTTD / MTTC / MTTR and phishing click-through rate, then render a Markdown incident report from a template.",code:`#!/usr/bin/env python3
+"""Compute IR metrics from the tabletop timeline and render a Markdown report."""
+import csv, datetime as dt
+
+FMT = "%Y-%m-%dT%H:%M:%SZ"
+
+def load(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+def ts(row):
+    return dt.datetime.strptime(row["timestamp_utc"], FMT)
+
+def metrics(events):
+    def first(phase):                       # earliest timestamp for a phase
+        return min(ts(e) for e in events if e["phase"] == phase)
+    compromise = first("Attack")            # T+0: phishing delivered
+    closed     = max(ts(e) for e in events)
+    mins = lambda a, b: round((b - a).total_seconds() / 60)
+    return {
+        "mttd": mins(compromise, first("Detection")),    # dwell time to detect
+        "mttc": mins(compromise, first("Containment")),  # time to contain
+        "mttr": mins(compromise, closed),                # time to resolve
+    }
+
+def click_rate(recipients, clicks):
+    return round(100 * clicks / recipients, 1)
+
+TEMPLATE = """# Incident Report {id}
+
+**Severity:** {severity}  |  **Detected:** {detected}  |  **Closed:** {closed}
+
+## Metrics
+- Mean time to detect (MTTD): **{mttd} min**
+- Mean time to contain (MTTC): **{mttc} min**
+- Mean time to resolve (MTTR): **{mttr} min**
+- Phishing click-through rate: **{ctr}%** ({clicks} of {recipients} recipients)
+
+## Summary
+{summary}
+"""
+
+if __name__ == "__main__":
+    events = load("tabletop_timeline.csv")
+    m = metrics(events)
+    report = TEMPLATE.format(
+        id="INC-2026-0412", severity="SEV2 - High",
+        detected="2026-04-12T09:31:00Z", closed="2026-04-12T12:00:00Z",
+        mttd=m["mttd"], mttc=m["mttc"], mttr=m["mttr"],
+        ctr=click_rate(recipients=3, clicks=1), clicks=1, recipients=3,
+        summary="CEO-impersonation phishing led to one credential compromise and "
+                "read-only access to 47 CRM records. No PII was exfiltrated.")
+    with open("INC-2026-0412.md", "w") as f:
+        f.write(report)
+    print(report)`},
+      {key:"sql",title:"SQL (SIEM analytics)",lang:"sql",desc:"Query the incident warehouse for MTTD/MTTR by severity, repeat-offender phishing clicks, and containment-time trends.",code:`-- 1. MTTD / MTTR by severity (minutes), current quarter
+SELECT severity,
+       COUNT(*)                                                     AS incidents,
+       ROUND(AVG(EXTRACT(EPOCH FROM detected_at - occurred_at)/60)) AS mttd_min,
+       ROUND(AVG(EXTRACT(EPOCH FROM resolved_at - occurred_at)/60)) AS mttr_min
+FROM   incidents
+WHERE  occurred_at >= date_trunc('quarter', now())
+GROUP  BY severity
+ORDER  BY severity;
+
+-- 2. Repeat offenders: users who clicked in more than one phishing incident
+SELECT user_email,
+       COUNT(DISTINCT incident_id) AS phishing_clicks,
+       MAX(clicked_at)             AS last_click
+FROM   phishing_clicks
+GROUP  BY user_email
+HAVING COUNT(DISTINCT incident_id) > 1
+ORDER  BY phishing_clicks DESC;
+
+-- 3. Containment-time trend by month (are we getting faster?)
+SELECT date_trunc('month', occurred_at)                               AS month,
+       ROUND(AVG(EXTRACT(EPOCH FROM contained_at - detected_at)/60))  AS avg_contain_min,
+       ROUND(PERCENTILE_CONT(0.9) WITHIN GROUP (
+             ORDER BY EXTRACT(EPOCH FROM contained_at - detected_at)/60)) AS p90_contain_min
+FROM   incidents
+WHERE  contained_at IS NOT NULL
+GROUP  BY 1
+ORDER  BY 1;`},
+    ];
+
+    const csvs=[
+      {file:"incident_tracker.csv",desc:"One row per incident — feeds the MTTD/MTTR dashboard.",body:`incident_id,title,severity,status,detected_at,contained_at,closed_at,mttd_min,mttr_min,owner,systems
+INC-2026-0412,CEO-impersonation phishing (BEC),SEV2,Closed,2026-04-12T09:31Z,2026-04-12T09:42Z,2026-04-12T12:00Z,17,166,D. Osei,"Entra ID; Salesforce"
+INC-2026-0311,Malware on marketing endpoint,SEV3,Closed,2026-03-11T14:05Z,2026-03-11T14:40Z,2026-03-11T18:20Z,35,255,M. Lee,CrowdStrike
+INC-2026-0288,GuardDuty: exposed AWS access key,SEV2,Closed,2026-02-28T02:12Z,2026-02-28T02:25Z,2026-02-28T05:00Z,22,168,J. Park,AWS IAM`},
+      {file:"tabletop_timeline.csv",desc:"One row per inject — parsed by the Python script above to compute metrics.",body:`seq,timestamp_utc,elapsed_min,phase,actor,event
+1,2026-04-12T09:14:00Z,0,Attack,Attacker,Phishing email impersonating CEO delivered to 3 Finance staff
+2,2026-04-12T09:22:00Z,8,Attack,Victim,Finance manager submits credentials on fake login page
+3,2026-04-12T09:31:00Z,17,Detection,SIEM,Impossible-travel alert fires (Denver -> Bucharest)
+4,2026-04-12T09:34:00Z,20,Detection,Analyst,Alert validated; classified SEV2 credential compromise
+5,2026-04-12T09:42:00Z,28,Containment,Tech Lead,Account disabled; SSO sessions revoked; domain blocked
+6,2026-04-12T10:30:00Z,76,Eradication,Tech Lead,Root cause confirmed: newly registered domain + SMS MFA
+7,2026-04-12T11:15:00Z,121,Recovery,IT Manager,Account restored with FIDO2 hardware-key MFA
+8,2026-04-12T12:00:00Z,166,Recovery,Incident Commander,Incident INC-2026-0412 formally closed
+... (17 rows total; truncated for display)`},
+    ];
+
+    const outcomes=[
+      ["Full IR Lifecycle","Running the complete NIST SP 800-61r2 lifecycle — Preparation, Detection & Analysis, Containment, Eradication & Recovery, and Post-Incident Activity — as concrete, ownable runbooks."],
+      ["Severity & Escalation Design","Translating business and data impact into SEV1–SEV4 tiers with response SLAs and escalation paths that hold up under real-time pressure."],
+      ["RACI & Team Coordination","Assigning unambiguous Incident Commander, Technical, Comms, Legal, and Exec responsibilities so decisions and communications never stall."],
+      ["Tabletop Exercise Design","Building and facilitating a realistic BEC scenario, injecting decisions minute-by-minute, and surfacing gaps in tooling, process, and training."],
+      ["Metrics-Driven Improvement","Instrumenting MTTD, MTTC, MTTR, and phishing click-through so response performance is measured, trended, and improved — not guessed."],
+      ["Incident Response as Code","Pre-staging Bash, PowerShell, Python, and SQL to contain threats, preserve evidence, and generate reports — repeatable and audit-ready over ad-hoc actions."],
+      ["Evidence & Chain of Custody","Preserving forensic images, logs, and audit trails in write-once storage with documented custody to withstand legal and regulatory scrutiny."],
+      ["Compliance Mapping","Demonstrating that response activities satisfy ISO/IEC 27035 clauses, SOC 2 CC7.1–CC7.5, and NIST 800-61 sections with traceable evidence."],
+    ];
+
+    /* ── renders ── */
+    document.getElementById('stats').innerHTML=stats.map(s=>`<div class="stat"><span class="num${s.a?' accent':''}${s.sm?' sm':''}">${esc(s.n)}</span><span class="lbl">${esc(s.l)}</span></div>`).join('');
+
+    document.getElementById('env').innerHTML=`<div class="company-head"><div class="company-logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></div><div><h3>${esc(env.name)}</h3><p class="company-tag">${esc(env.tag)}</p></div></div><div class="company-details">${env.details.map(([k,v])=>`<div class="di"><span class="dk">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div><div class="svc-strip">${env.services.map(s=>`<span class="svc-badge">${esc(s)}</span>`).join('')}</div>`;
+
+    document.getElementById('severity').innerHTML=severity.map(s=>`<div class="sev-card" style="border-left-color:${s.color}"><div class="sev-head"><span class="sev-level" style="color:${s.color}">${esc(s.level)}</span><span class="sev-sla">${esc(s.sla)}</span></div><p class="sev-row"><b>Criteria:</b> ${esc(s.criteria)}</p><p class="sev-row"><b>Escalation:</b> ${esc(s.escalation)}</p></div>`).join('');
+
+    document.getElementById('raci-table').innerHTML=`<thead><tr><th>Activity</th>${raci.roles.map(r=>`<th style="text-align:center">${r}</th>`).join('')}</tr></thead><tbody>${raci.rows.map(([act,cells])=>`<tr><td class="act">${act}</td>${cells.map(c=>`<td class="rc"><span class="raci-badge rb-${c}">${c}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
+
+    document.getElementById('phases').innerHTML=phases.map(p=>`<div class="phase-card"><div class="phase-head" data-p="${p.id}"><span class="phase-dot" style="background:${p.color}"></span><h4>${p.name}</h4><span class="phase-count">${p.steps.length} steps</span><span class="phase-chev">▾</span></div><div class="phase-body" data-b="${p.id}"><div class="runbook">${p.steps.map((s,i)=>`<div class="step"><div class="step-num" style="border-color:${p.color}">${i+1}</div><div class="step-body"><div class="step-top"><b>${s.a}</b><span class="step-owner">${s.o}</span></div><p>${s.d}</p></div></div>`).join('')}</div><div><div class="sub-h">Evidence Artifacts</div><div class="ev-tags">${p.evidence.map(e=>`<span class="ev-tag">${e}</span>`).join('')}</div></div><div><div class="sub-h">Compliance Mapping</div><div class="comp-tags">${p.compliance.map(([fw,ctrl])=>`<span class="comp-tag"><b>${fw}</b> ${ctrl}</span>`).join('')}</div></div></div></div>`).join('');
+    document.getElementById('phases').addEventListener('click',e=>{const h=e.target.closest('.phase-head');if(!h)return;const b=document.querySelector(`[data-b="${h.dataset.p}"]`);b.classList.toggle('open');h.querySelector('.phase-chev').textContent=b.classList.contains('open')?'▴':'▾';});
+
+    document.getElementById('scenario').innerHTML=`<h4><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Scenario</h4><p>${esc(scenario.text)}</p><div class="scenario-meta">${scenario.meta.map(([k,v])=>`<span><b>${esc(k)}:</b> ${esc(v)}</span>`).join('')}</div>`;
+
+    let tlF='all';
+    const phaseList=['all','Detection','Containment','Eradication','Recovery'];
+    const tlFilters=document.getElementById('tl-filters'),tlEl=document.getElementById('timeline');
+    function renderFilters(){tlFilters.innerHTML=`<span class="fl">Phase:</span>`+phaseList.map(p=>`<button class="fbtn ${tlF===p?'active':''}" data-f="${p}">${p==='all'?'All phases':p}</button>`).join('');}
+    function renderTimeline(){const rows=tlF==='all'?timeline:timeline.filter(e=>e.phase===tlF);tlEl.innerHTML=rows.map(e=>`<div class="tl-event sev-${e.sev}"><div class="tl-time"><span class="tl-clock">${esc(e.t)}</span><span class="tl-elapsed">${esc(e.e)}</span></div><div class="tl-body"><div class="tl-top"><span class="tl-phase">${esc(e.phase)}</span><span class="tl-actor">${esc(e.actor)}</span></div><p>${esc(e.x)}</p></div></div>`).join('');}
+    tlFilters.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){tlF=b.dataset.f;renderFilters();renderTimeline();}});
+    renderFilters();renderTimeline();
+
+    let ci=0;const ct=document.getElementById('code-tabs'),cp=document.getElementById('code-panel');
+    function renderCode(){ct.innerHTML=code.map((c,i)=>`<button class="tab ${i===ci?'active':''}" data-i="${i}">${esc(c.title)}</button>`).join('');const c=code[ci];cp.innerHTML=`<div class="panel-meta"><span class="panel-tag">${esc(c.lang)}</span><span class="panel-desc">${esc(c.desc)}</span></div><pre class="code">${codeHtml(c.code)}</pre>`;}
+    ct.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){ci=+b.dataset.i;renderCode();}});renderCode();
+
+    document.getElementById('csv').innerHTML=csvs.map(c=>`<div class="panel"><div class="panel-meta"><span class="panel-tag">${esc(c.file)}</span><span class="panel-desc">${esc(c.desc)}</span></div><pre class="code">${codeHtml(c.body)}</pre></div>`).join('');
+
+    const prMap={Critical:'var(--red)',High:'var(--orange)',Medium:'var(--amber)'};
+    document.getElementById('improvements').innerHTML=improvements.map(i=>`<tr><td class="cname" style="font-weight:600">${esc(i.area)}</td><td style="color:var(--text-soft);font-size:.8rem">${esc(i.finding)}</td><td style="color:var(--text-soft);font-size:.8rem">${esc(i.action)}</td><td><span class="sev-sla" style="color:${prMap[i.priority]||'var(--green)'};border-color:${prMap[i.priority]||'var(--green)'}">${esc(i.priority)}</span></td><td style="color:var(--text-mute)">${esc(i.owner)}</td><td style="color:var(--text-mute)">${esc(i.deadline)}</td></tr>`).join('');
+
+    document.getElementById('outcomes').innerHTML=outcomes.map(([t,d])=>`<div class="out"><h4>${esc(t)}</h4><p>${esc(d)}</p></div>`).join('');
+
+    document.getElementById('foot').innerHTML=`This is an illustrative incident response plan and tabletop simulation provided as a reusable work-sample template; <strong>NovaCrest Cloud, the scenario, personnel, and all data are fictional</strong>. Methodology aligned to <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener noreferrer">NIST SP 800-61r2</a>, <a href="https://www.iso.org/standard/78973.html" target="_blank" rel="noopener noreferrer">ISO/IEC 27035</a>, and the <a href="https://www.aicpa.org/resources/landing/system-and-organization-controls-soc-suite-of-services" target="_blank" rel="noopener noreferrer">SOC 2 CC7.1–CC7.5</a> System Operations criteria.`;
+  </script>
+</body>
+</html>
