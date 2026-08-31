@@ -23,7 +23,7 @@ System Operations criteria (CC7.x).
 
 ## 🔗 Live demo
 
-**https://smittystuff.github.io/incident-response-plan-demo/**
+**https://itnet-steven-smith.github.io/incident-response-plan-demo/**
 
 ## About
 
